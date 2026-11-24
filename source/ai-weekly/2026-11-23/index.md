@@ -36,7 +36,7 @@ ARISE 保持模型权重、工具和工作流不变，改变的是 Agent 在执�
 
 ![ARISE 图2：冻结的Agent产生轨迹，经失败归因、微观纠错、规则合并与留出验证后，记忆重新进入运行流程](/ai-weekly/2026-11-23/arise-architecture.jpg)
 
-*图源：Jiangyun Zhang 等（Amazon），[ARISE v1，图 2](https://arxiv.org/html/2611.23588v1#S3.F2)；论文声明 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。原始 JPEG，未裁切、未改写。*
+*图源：Jiangyun Zhang 等（Amazon），[ARISE v1，图 2](https://arxiv.org/html/2611.23588v1#S1.F2)；论文声明 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。原始 JPEG，未裁切、未改写。*
 
 **读图提示**：先看左边带雪花的 Frozen LLM Agent，再沿上方看失败反馈、记忆整理和右侧 Acceptance Gate，最后看下方记忆回流。重要的是候选规则要在留出任务上产生收益，才接受更新；图中不是一次训练参数更新，也没有证明规则已经通过安全审查。
 
