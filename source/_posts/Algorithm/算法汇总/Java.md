@@ -5315,3 +5315,362 @@ date: 2026-04-13 16:39:36
     }
     ```
 
+### 10.3 接雨水
+
+1. 最初是按照木桶理论，按列去求得：
+    ```java
+    class Solution {
+        public int trap(int[] height) {
+            if (height.length <= 2) return 0;
+            // 记录第 i 个位置的左右最大高度，方便下一个元素读取比较，从而节省时间
+            int[] leftMax = new int[height.length];
+            int[] rightMax = new int[height.length];
+            int result = 0;
+            leftMax[0] = height[0];
+            rightMax[height.length - 1] = height[height.length - 1];
+            // 记录当前每个柱子的左右最大高度
+            for (int i = 1; i < height.length - 1; i++) {
+                leftMax[i] = Math.max(leftMax[i - 1], height[i - 1]);
+                rightMax[height.length - 1 - i] = Math.max(rightMax[height.length - i], height[height.length - i]);
+            }
+            for (int i = 1; i < height.length - 1; i++) {
+                int count = Math.min(leftMax[i], rightMax[i]) - height[i];
+                if (count > 0) result += count;
+            }
+            return result;
+        }
+    }
+    ```
+
+2. 但是这题可以按照单调栈的思想来做，但是个人觉得太复杂了。
+
+### 10.4 柱状图中最大的矩形
+
+1. 没想到是接雨水相反的题目，用单调栈比自己想的要简单。
+
+2. 这题还用到了哨兵，和接雨水相比需要额外注意的细节。
+    ```java
+    class Solution {
+        public int largestRectangleArea(int[] heights) {
+            // 初步思路
+            // 找到每一列第一个比他小的为止，然后算出矩形面积：当前高度 * 长度
+            // 为了避免掉完全遍历，需要用单调栈来节省计算次数。
+            // 准备单调递增栈，保持单调递增，每次出栈时，计算出栈元素的矩形面积，记录最大值。
+    
+            // 特殊情况处理
+            // if (heights.length == 1) {
+            //     return heights[0];
+            // }
+    
+            // 单调递增栈初始化
+            // 其中 int[] 大小只有 2，其中 key 为数值，value 为所在下标
+            // Deque<int[]> monotonicallyIncreasingStack = new ArrayDeque<>();
+            // monotonicallyIncreasingStack.addLast(new int[]{heights[0], 0});
+            // int maxArea = 0;
+    
+    
+            // for (int i = 1; i < heights.length; i++) {
+            //     // 如果栈不为空，考虑新进元素后的单调性
+            //     while (monotonicallyIncreasingStack.size() != 0) {
+            //         int[] topElement = monotonicallyIncreasingStack.getLast();
+            //         // 如果不单调，则依次出栈元素，同时记录最大值
+            //         if (topElement[0] > heights[i]) {
+            //             monotonicallyIncreasingStack.pollLast();
+            //             // todo 这里有问题，面积可能不是只看自己
+            //             maxArea = Math.max(maxArea, topElement[0] * (i - topElement[1]));
+            //             // System.out.println(maxArea);
+            //         }
+            //         // 否则进入栈，并退出循环
+            //         else {
+            //             monotonicallyIncreasingStack.addLast(new int[]{heights[i], i});
+            //             break;
+            //         }
+            //     }
+            //     // 如果为空，就直接入栈
+            //     if (monotonicallyIncreasingStack.size() == 0) {
+            //         monotonicallyIncreasingStack.addLast(new int[]{heights[i], i});
+            //     }
+            // }
+    
+            // // 如果此时栈不为空，就要排空栈，然后这里面可能会有最大值
+            // // 先记录栈顶
+            // int[] topElement = monotonicallyIncreasingStack.pollLast();
+            // maxArea = Math.max(maxArea, topElement[0]);
+            // // 剩下的依次出栈，然后算面积
+            // while(monotonicallyIncreasingStack.size() > 1) {
+            //     int[] popElement = monotonicallyIncreasingStack.pollLast();
+            //     maxArea = Math.max(maxArea, popElement[0] * (topElement[1] - popElement[1] + 1));
+            // }
+            // // 考虑最小的元素可能存在最大的长度
+            // int[] lastElement = monotonicallyIncreasingStack.pollLast();
+            // if (lastElement != null) {
+            //     maxArea = Math.max(maxArea, lastElement[0] * (topElement[1] + 1));  
+            // }
+            // return maxArea;
+    
+            // 上面写的逻辑有问题，总体思路就是，找当前柱子左边第一个小于当前柱子的，右边第一个小于当前柱子的，然后柱子高度 * 两个小柱子之间的长度即可（端点不包含）
+            // 考虑单调的情况，首尾各加一个高度为 0 的哨兵。
+            // 用单调栈可以存储当前柱子的第一个左边小于他的柱子
+            
+            // 数组扩容
+            int[] newHeights = new int[heights.length + 2];
+            System.arraycopy(heights, 0, newHeights, 1, heights.length);
+            newHeights[heights.length + 1] = 0;
+            newHeights[0] = 0;
+    
+            int maxArea = 0;
+    
+            // 初始化栈，栈里面存单调递增的柱子的下标
+            Stack<Integer> monotonicallyIncreasingStack = new Stack<>();
+            monotonicallyIncreasingStack.push(newHeights[0]);
+    
+            for (int i = 1; i < newHeights.length; i++) {
+                // 入栈元素大于或等于则直接入栈
+                if (newHeights[i] >= newHeights[monotonicallyIncreasingStack.peek()]) {
+                    monotonicallyIncreasingStack.push(i);
+                }
+                // 小于的话，要一直保证栈的单调递增性质
+                else {
+                    while (newHeights[i] < newHeights[monotonicallyIncreasingStack.peek()]) {
+                        int midElement = monotonicallyIncreasingStack.pop();
+                        int leftElement = monotonicallyIncreasingStack.peek();
+                        int height = newHeights[midElement];
+                        int width = i - (leftElement + 1);
+                        maxArea = Math.max(maxArea, width * height);
+                    }
+                    monotonicallyIncreasingStack.push(i);
+                }
+            }
+    
+            return maxArea;
+        }
+    }
+    ```
+
+# Hot100
+
+## 1. 双指针
+
+### 1.1 下一个排列
+
+1. 实习后第一次刷题，属实是忘光了。
+2. 快慢指针的定义。
+3. 必要时可以多写几组例子，然后找规律。
+4. 代码：
+   ```java
+   class Solution {
+       public void nextPermutation(int[] nums) {
+           // 思路：
+           // 定下来一次开头，剩下的内容直接最小排序即可，如果没有成功，那就是直接反转
+           // 如果最终都没找到，那就数组逆序输出。
+           boolean isSwaped = false;
+   
+           // 定开头
+           // i 为右指针，j 为左指针
+           // for (int i = nums.length - 1; i >= 0; i--) {
+           //     for (int j = i - 1; j >= 0; j--) {
+           //         if (nums[j] < nums[i]) {
+           //             // 先交换
+           //             int swapTemp = nums[j];
+           //             nums[j] = nums[i];
+           //             nums[i] = swapTemp;
+           //             // 然后剩下的内容排序
+           //             Arrays.sort(nums, j + 1, nums.length);
+           //             return;
+           //         }
+           //     }
+           // }
+   
+           // 上面写的不对，优先保证前面的数字不变，外循环是获取一个数字。
+           for (int leftptr = nums.length - 1; leftptr >= 0; leftptr--) {
+               for (int rightptr = nums.length - 1; rightptr > leftptr; rightptr--) {
+                   if (nums[leftptr] < nums[rightptr]) {
+                       // 先交换
+                       int swapTemp = nums[leftptr];
+                       nums[leftptr] = nums[rightptr];
+                       nums[rightptr] = swapTemp;
+                       // 然后剩下的内容排序
+                       Arrays.sort(nums, leftptr + 1, nums.length);
+                       return;
+                   }
+               }
+           }
+           Arrays.sort(nums, 0, nums.length);
+       }
+   }
+   ```
+
+### 1.2 移动零
+
+1. 坑有点多，之前写的时候，没考虑快慢指针应该从同一个地方开始，导致没写出来。
+    要是从非同一个地方开始，就要考虑没有 0 的情况（正好也是优化点）。
+
+2. 代码：
+    ```java
+    class Solution {
+        public void moveZeroes(int[] nums) {
+            // 0 1 0 3 12 0 8
+            // 快慢指针，慢指针覆盖，快指针到头时，慢指针后面所有元素为 0 即可。
+            // 慢指针从第一个 0 开始，因为之前的就不用动了
+            int slowPtr = 0;
+            // 慢指针从第一个 0 开始
+            for (int i = 0; i < nums.length; i++) {
+                if (nums[i] == 0) {
+                    slowPtr = i;
+                    break;
+                }
+            }
+            // 如果没有 0，直接返回即可
+            if (slowPtr == 0 && nums[0] != 0) return;
+            // 迁移非零元素
+            for (int fastPtr = slowPtr + 1; fastPtr < nums.length; fastPtr++) {
+                if (nums[fastPtr] != 0) {
+                    nums[slowPtr] = nums[fastPtr];
+                    slowPtr++;
+                }
+            }
+            // 剩下的全是 0
+            for (;slowPtr < nums.length; slowPtr++) {
+                nums[slowPtr] = 0;
+            }
+        }
+    }
+    ```
+
+### 1.3 [盛最多水的容器](https://leetcode.cn/problems/container-with-most-water/)
+
+1. 不能拿接雨水的模板来套这题，想复杂了。
+
+2. 当然也不简单，双指针的问题都需要根据题目抽丝剥茧。
+
+3. 要说的话，这题的最大值是由两个变量组成的，因此要尽可能固定一个变量，双指针控制另一个变量。
+
+4. 代码：
+    ```java
+    class Solution {
+        public int maxArea(int[] height) {
+            // // 以当前柱子为基准，找两边最高的柱子，然后计算最大值。
+            // // 不过找的过程中，最高柱可以复用。
+            // // 为了方便首尾柱子，添加前后哨兵，高度都是 0。
+            // int[] newHeight = new int[height.length + 2];
+            // // public static void arraycopy(Object src, int srcPos, Object dest, int destPos, int length)
+            // System.arraycopy(height, 0, newHeight, 1, height.length);
+            
+            // // 记录最高柱子的下标
+            // int leftHighestPtr = 0;
+            // // 右边的最大值先找到一个
+            // int rightHighestPtr = newHeight.length - 1;
+            // for (int i = newHeight.length - 1; i > 0; i--) {
+            //     rightHighestPtr = newHeight[i] > newHeight[rightHighestPtr] ? i : rightHighestPtr;
+            // }
+    
+            // // 最大值
+            // int maxResult = 0;
+            
+            // // 主业务逻辑
+            // for (int i = 1; i < newHeight.length; i++) {
+            //     int leftPtr = i - 1;
+            //     int rightPtr = newHeight.length - 1;
+            //     // 找左边最高柱，就是将当前左边的，与历史左边的最高柱进行比较即可
+            //     if (newHeight[leftPtr] > newHeight[leftHighestPtr]) {
+            //         leftHighestPtr = leftPtr;
+            //     }
+            //     // System.out.println(leftHighestPtr);
+            //     // 找右边最高柱，先判断主心柱是否到达右边最高柱，如果到达则需要重新寻找最大值
+            //     if (i == rightHighestPtr) {
+            //         rightHighestPtr = newHeight.length - 1;
+            //         for (int j = newHeight.length - 1; j > i; j--) {
+            //             rightHighestPtr = newHeight[j] > newHeight[rightHighestPtr] ? j : rightHighestPtr;
+            //         }
+            //     }
+            //     // System.out.println(rightHighestPtr);
+            //     // 计算最大值
+            //     // 这里可能需要额外考虑宽度为 1 的情况
+            //     maxResult = Math.max(maxResult, (rightHighestPtr - leftHighestPtr) * Math.min(newHeight[leftHighestPtr], newHeight[rightHighestPtr]));
+            //     maxResult = Math.max(maxResult, Math.min(newHeight[leftHighestPtr], newHeight[i]));
+            // }
+    
+            // return maxResult;
+    
+            // 上面方法不对，不能套用接雨水的模型
+            // 最大值由宽和高共同决定，定宽，然后遍历高，这样累计最大值。
+            // 结果哪个高度小，哪边指针就移动，优先找高。
+            int leftPtr = 0;
+            int rightPtr = height.length - 1;
+            int maxResult = 0;
+    
+            while (leftPtr < rightPtr) {
+                int h = 0;
+                if (height[leftPtr] <= height[rightPtr]) {
+                    h = height[leftPtr];
+                    leftPtr++;
+                } else {
+                    h = height[rightPtr];
+                    rightPtr--;
+                }
+                maxResult = Math.max(maxResult, (rightPtr - leftPtr + 1) * h);
+                
+            }
+    
+            return maxResult;
+        }
+    }
+    ```
+
+### 1.4 无重复字符的最长子串
+
+1. 思路不难，但是需要注意双指针（滑动窗口）的回退问题：
+    ```java
+    import java.util.*;
+    class Solution {
+        // todo 用 hash 表代替 indexOf 查找位置
+        // public int lengthOfLongestSubstring(String s) {
+        //     // 快慢指针，如果有重复的字符，慢指针从相同的地方开始，否则快指针 + 1
+        //     if (s.length() <= 1) { return s.length();}
+        //     char[] sCharList = s.toCharArray();
+        //     int leftPtr = 0;
+        //     int maxSubLength = 1;
+    
+        //     for (int rightPtr = 1; rightPtr < s.length(); rightPtr++) {
+        //         String subStr = s.substring(leftPtr, rightPtr);
+        //         // pos 是子串的相对位置，还要算上 leftPtr
+        //         int pos = subStr.indexOf(sCharList[rightPtr]);
+        //         System.out.println("pos is " + pos);
+        //         // 有重复的字符串的话，移动 leftPtr
+        //         if (pos != -1) {
+        //             leftPtr = pos + leftPtr + 1;
+        //         }
+        //         maxSubLength = Math.max(maxSubLength, rightPtr - leftPtr + 1);
+        //     }
+    
+        //     return maxSubLength;
+        // }
+    
+        public int lengthOfLongestSubstring(String s) {
+            // 快慢指针，如果有重复的字符，慢指针从相同的地方开始，否则快指针 + 1
+            if (s.length() <= 1) { return s.length();}
+            char[] sCharList = s.toCharArray();
+            int leftPtr = 0;
+            int maxSubLength = 1;
+            Map<Character, Integer> charToPosMap = new HashMap<>();
+            charToPosMap.put(sCharList[0], 0);
+    
+            for (int rightPtr = 1; rightPtr < s.length(); rightPtr++) {
+                // 1. 从 hashmap 查找元素是否在，在的话就要移动左指针
+                Integer pos = charToPosMap.get(sCharList[rightPtr]);
+                if (!Objects.isNull(pos)) {
+                    // 注意这里，pos + 1 可能比 leftPtr 要小，直接赋值会导致回退。
+                    leftPtr = Math.max(pos + 1, leftPtr);
+                }
+                maxSubLength = Math.max(maxSubLength, rightPtr - leftPtr + 1);
+                
+                // 2. 每次将新元素存入
+                charToPosMap.put(sCharList[rightPtr], rightPtr);
+            }
+    
+            return maxSubLength;
+        }
+    }
+    ```
+
+    
